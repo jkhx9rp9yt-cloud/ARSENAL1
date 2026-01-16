@@ -1,0 +1,398 @@
+-- 🔥 Mr Ninja 2 Hub para Arsenal (Enero 2026) - Versión Mobile Friendly 🔥
+-- PlaceId: 286090429 | Aimbot Agresivo + ESP Rojo + Super Speed (fixed mobile)
+-- Draggable TOUCH + Minimizar solo título + Cerrar
+
+if game.PlaceId ~= 286090429 then 
+    game.StarterGui:SetCore("SendNotification", {Title = "Error"; Text = "¡Solo para Arsenal!"; Duration = 3;})
+    return 
+end
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+local plr = Players.LocalPlayer
+local cam = Workspace.CurrentCamera
+local ws = Workspace
+
+-- Variables
+getgenv().AimbotEnabled = false
+getgenv().ESPEnabled = false
+getgenv().SpeedEnabled = false
+getgenv().WalkSpeed = 80  -- Default mobile-safe (sube con cuidado)
+
+local highlights = {}
+
+-- ESP Rojo (Highlight)
+local function addESP(char)
+    if highlights[char] or not char.Parent then return end
+    local hl = Instance.new("Highlight")
+    hl.Name = "MrNinjaESP"
+    hl.Parent = char
+    hl.FillColor = Color3.new(0, 0, 0)
+    hl.FillTransparency = 1
+    hl.OutlineColor = Color3.new(1, 0, 0)
+    hl.OutlineTransparency = 0
+    highlights[char] = hl
+end
+
+local function removeESP(char)
+    if highlights[char] then highlights[char]:Destroy() highlights[char] = nil end
+end
+
+local function toggleESP(state)
+    getgenv().ESPEnabled = state
+    if state then
+        for _, p in pairs(Players:GetPlayers()) do
+            if p.Character and p ~= plr then addESP(p.Character) end
+        end
+    else
+        for char, _ in pairs(highlights) do removeESP(char) end
+    end
+end
+
+Players.PlayerAdded:Connect(function(p)
+    p.CharacterAdded:Connect(function(char)
+        if getgenv().ESPEnabled then task.wait(0.5) addESP(char) end
+    end)
+end)
+
+Players.PlayerRemoving:Connect(function(p)
+    if p.Character then removeESP(p.Character) end
+end)
+
+for _, p in pairs(Players:GetPlayers()) do
+    if p.Character then addESP(p.Character) end
+    p.CharacterAdded:Connect(function(char)
+        if getgenv().ESPEnabled then task.wait(0.5) addESP(char) end
+    end)
+end
+
+-- Super Speed - Fixed para Mobile (loop + trick subtract/add)
+local function applySpeed()
+    if plr.Character then
+        local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum.WalkSpeed = hum.WalkSpeed - 0.01  -- Trick para forzar update en mobile
+            hum.WalkSpeed = getgenv().WalkSpeed
+        end
+    end
+end
+
+plr.CharacterAdded:Connect(function()
+    task.wait(1)
+    if getgenv().SpeedEnabled then applySpeed() end
+end)
+
+spawn(function()
+    while task.wait(0.05) do  -- Más frecuente para mobile
+        if getgenv().SpeedEnabled then
+            applySpeed()
+        end
+    end
+end)
+
+-- Aimbot (igual)
+RunService.RenderStepped:Connect(function()
+    if not getgenv().AimbotEnabled then return end
+    local char = plr.Character
+    if not char or not char:FindFirstChild("HumanoidRootPart") or not char:FindFirstChild("Head") then return end
+    local camPos = cam.CFrame.Position
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {char}
+    local closestDist = math.huge
+    local targetHead = nil
+    for _, p in pairs(Players:GetPlayers()) do
+        if p == plr or not p.Character or not p.Character:FindFirstChild("Head") then continue end
+        local tHead = p.Character.Head
+        local dist = (tHead.Position - camPos).Magnitude
+        if dist > 500 or dist >= closestDist then continue end
+        local dir = (tHead.Position - camPos).Unit
+        if dir:Dot(cam.CFrame.LookVector) < 0.3 then continue end
+        local ray = ws:Raycast(camPos, dir * dist, params)
+        if ray and ray.Instance:IsDescendantOf(p.Character) then
+            closestDist = dist
+            targetHead = tHead
+        end
+    end
+    if targetHead then
+        cam.CFrame = CFrame.lookAt(cam.CFrame.Position, targetHead.Position)
+    end
+end)
+
+-- GUI Moderna
+local sg = Instance.new("ScreenGui")
+sg.Name = "MrNinja2Hub"
+sg.ResetOnSpawn = false
+sg.Parent = game:GetService("CoreGui")
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 450, 0, 340)
+mainFrame.Position = UDim2.new(0.5, -225, 0.5, -170)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+mainFrame.BorderSizePixel = 0
+mainFrame.Parent = sg
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 16)
+mainCorner.Parent = mainFrame
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(0, 162, 255)
+mainStroke.Thickness = 2.5
+mainStroke.Parent = mainFrame
+
+-- Title Bar
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1, 0, 0, 55)
+titleBar.BackgroundColor3 = Color3.fromRGB(40, 40, 60)
+titleBar.BorderSizePixel = 0
+titleBar.Parent = mainFrame
+
+local titleCorner = Instance.new("UICorner")
+titleCorner.CornerRadius = UDim.new(0, 16)
+titleCorner.Parent = titleBar
+
+local titleGradient = Instance.new("UIGradient")
+titleGradient.Color = ColorSequence.new{
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 120, 255)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(100, 200, 255))
+}
+titleGradient.Rotation = 45
+titleGradient.Parent = titleBar
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1, -90, 1, 0)
+titleLabel.Position = UDim2.new(0, 15, 0, 0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Mr ninja 2\n(SÍGANME)"
+titleLabel.TextColor3 = Color3.new(1,1,1)
+titleLabel.TextScaled = true
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextYAlignment = Enum.TextYAlignment.Center
+titleLabel.Parent = titleBar
+
+-- Min / Close
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 35, 0, 35)
+minBtn.Position = UDim2.new(1, -75, 0.5, -17.5)
+minBtn.BackgroundColor3 = Color3.fromRGB(255, 150, 100)
+minBtn.Text = "-"
+minBtn.TextColor3 = Color3.new(1,1,1)
+minBtn.TextScaled = true
+minBtn.Font = Enum.Font.GothamBold
+minBtn.BorderSizePixel = 0
+minBtn.Parent = titleBar
+
+local minCorner = Instance.new("UICorner")
+minCorner.CornerRadius = UDim.new(0, 8)
+minCorner.Parent = minBtn
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 35, 0, 35)
+closeBtn.Position = UDim2.new(1, -35, 0.5, -17.5)
+closeBtn.BackgroundColor3 = Color3.fromRGB(255, 80, 80)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.new(1,1,1)
+closeBtn.TextScaled = true
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.BorderSizePixel = 0
+closeBtn.Parent = titleBar
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 8)
+closeCorner.Parent = closeBtn
+
+-- Contenido
+local contentFrame = Instance.new("Frame")
+contentFrame.Name = "Content"
+contentFrame.Size = UDim2.new(1, -20, 1, -75)
+contentFrame.Position = UDim2.new(0, 10, 0, 60)
+contentFrame.BackgroundTransparency = 1
+contentFrame.Parent = mainFrame
+
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1, 0, 1, 0)
+scroll.BackgroundTransparency = 1
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 5
+scroll.ScrollBarImageColor3 = Color3.fromRGB(0, 162, 255)
+scroll.Parent = contentFrame
+
+local layout = Instance.new("UIListLayout")
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Padding = UDim.new(0, 10)
+layout.Parent = scroll
+
+-- Toggle Creator
+local function CreateToggle(name, callback)
+    local togFrame = Instance.new("Frame")
+    togFrame.Size = UDim2.new(1, -20, 0, 50)
+    togFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+    togFrame.BorderSizePixel = 0
+    togFrame.Parent = scroll
+    
+    local togCorner = Instance.new("UICorner")
+    togCorner.CornerRadius = UDim.new(0, 10)
+    togCorner.Parent = togFrame
+    
+    local togLabel = Instance.new("TextLabel")
+    togLabel.Size = UDim2.new(1, -70, 1, 0)
+    togLabel.BackgroundTransparency = 1
+    togLabel.Text = name
+    togLabel.TextColor3 = Color3.new(1,1,1)
+    togLabel.TextScaled = true
+    togLabel.Font = Enum.Font.GothamSemibold
+    togLabel.TextXAlignment = Enum.TextXAlignment.Left
+    togLabel.Parent = togFrame
+    
+    local togBtn = Instance.new("TextButton")
+    togBtn.Size = UDim2.new(0, 55, 0, 28)
+    togBtn.Position = UDim2.new(1, -60, 0.5, -14)
+    togBtn.BackgroundColor3 = Color3.fromRGB(120, 120, 120)
+    togBtn.Text = "OFF"
+    togBtn.TextColor3 = Color3.new(1,1,1)
+    togBtn.Font = Enum.Font.GothamBold
+    togBtn.TextScaled = true
+    togBtn.BorderSizePixel = 0
+    togBtn.Parent = togFrame
+    
+    local togBtnCorner = Instance.new("UICorner")
+    togBtnCorner.CornerRadius = UDim.new(0, 8)
+    togBtnCorner.Parent = togBtn
+    
+    local togState = false
+    togBtn.MouseButton1Click:Connect(function()
+        togState = not togState
+        togBtn.BackgroundColor3 = togState and Color3.fromRGB(0, 200, 100) or Color3.fromRGB(200, 80, 80)
+        togBtn.Text = togState and "ON" or "OFF"
+        callback(togState)
+    end)
+    
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        scroll.CanvasSize = UDim2.new(0,0,0, layout.AbsoluteContentSize.Y + 20)
+    end)
+end
+
+-- Slider Creator
+local function CreateSlider(name, min, max, default, callback)
+    local sliderFrame = Instance.new("Frame")
+    sliderFrame.Size = UDim2.new(1, -20, 0, 60)
+    sliderFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+    sliderFrame.BorderSizePixel = 0
+    sliderFrame.Parent = scroll
+    
+    local sliderCorner = Instance.new("UICorner")
+    sliderCorner.CornerRadius = UDim.new(0, 10)
+    sliderCorner.Parent = sliderFrame
+    
+    local sliderLabel = Instance.new("TextLabel")
+    sliderLabel.Size = UDim2.new(1, 0, 0.5, 0)
+    sliderLabel.BackgroundTransparency = 1
+    sliderLabel.Text = name
+    sliderLabel.TextColor3 = Color3.new(1,1,1)
+    sliderLabel.TextScaled = true
+    sliderLabel.Font = Enum.Font.GothamSemibold
+    sliderLabel.TextXAlignment = Enum.TextXAlignment.Left
+    sliderLabel.Parent = sliderFrame
+    
+    local valueBox = Instance.new("TextBox")
+    valueBox.Size = UDim2.new(0.35, 0, 0.4, 0)
+    valueBox.Position = UDim2.new(0.6, 0, 0.3, 0)
+    valueBox.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+    valueBox.Text = tostring(default)
+    valueBox.TextColor3 = Color3.new(1,1,1)
+    valueBox.PlaceholderText = "80"
+    valueBox.Font = Enum.Font.GothamBold
+    valueBox.TextScaled = true
+    valueBox.BorderSizePixel = 0
+    valueBox.Parent = sliderFrame
+    
+    local boxCorner = Instance.new("UICorner")
+    boxCorner.CornerRadius = UDim.new(0, 8)
+    boxCorner.Parent = valueBox
+    
+    valueBox.FocusLost:Connect(function()
+        local val = math.clamp(tonumber(valueBox.Text) or default, min, max)
+        valueBox.Text = tostring(val)
+        getgenv().WalkSpeed = val
+        if getgenv().SpeedEnabled then applySpeed() end
+    end)
+    
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        scroll.CanvasSize = UDim2.new(0,0,0, layout.AbsoluteContentSize.Y + 20)
+    end)
+end
+
+-- Opciones
+CreateToggle("🎯 Aimbot Agresivo (Frente/Lados + Wallcheck)", function(state) getgenv().AimbotEnabled = state end)
+CreateToggle("👁️ ESP Rojo", function(state) toggleESP(state) end)
+CreateToggle("🚀 Super Velocidad", function(state) 
+    getgenv().SpeedEnabled = state 
+    if state then applySpeed() end
+end)
+
+CreateSlider("Velocidad (16-150)", 16, 150, 80, function(val) 
+    getgenv().WalkSpeed = val 
+    if getgenv().SpeedEnabled then applySpeed() end
+end)
+
+-- Draggable Mejorado (Mouse + Touch)
+local dragging = false
+local dragInput = nil
+local dragStart = nil
+local startPos = nil
+
+local function update(input)
+    local delta = input.Position - dragStart
+    mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+titleBar.InputBegan:Connect(function(input)
+    if (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+        dragging = true
+        dragStart = input.Position
+        startPos = mainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+titleBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and (input == dragInput) then
+        update(input)
+    end
+end)
+
+-- Minimize (solo título)
+local minimized = false
+minBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    contentFrame.Visible = not minimized
+    mainFrame.Size = minimized and UDim2.new(0, 450, 0, 55) or UDim2.new(0, 450, 0, 340)
+    minBtn.Text = minimized and "+" or "-"
+    minBtn.BackgroundColor3 = minimized and Color3.fromRGB(100, 200, 100) or Color3.fromRGB(255, 150, 100)
+end)
+
+-- Cerrar
+closeBtn.MouseButton1Click:Connect(function()
+    toggleESP(false)
+    sg:Destroy()
+end)
+
+-- Notif
+game.StarterGui:SetCore("SendNotification", {
+    Title = "🔥 Mr Ninja 2 Hub - Mobile Fixed!";
+    Text = "Draggable touch OK + Speed funciona en celular. ¡Prueba y rompe! 😈";
+    Duration = 6;
+})
